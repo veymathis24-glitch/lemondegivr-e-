@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'veymathis24@yahoo.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isValidCategory(cat) {
+      return cat in ['creations', 'alcools', 'fraiches', 'jus', 'chaudes'];
+    }
+    function isValidStatus(st) {
+      return st in ['a_preparer', 'en_preparation', 'prete', 'servie'];
+    }
+    function isOptionalPriceCents(val) {
+      return val == null || (val is number && val >= 0 && val <= 1000000);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidMenuItem(data, itemId) {
+      return data.keys().hasAll(['id', 'name', 'category', 'description', 'available', 'isAlcoholic', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'category', 'description', 'priceCents', 'available', 'isAlcoholic', 'accentColor', 'imageKey', 'sortOrder', 'updatedAt'])
+        && data.id == itemId
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && isValidCategory(data.category)
+        && data.description is string && data.description.size() <= 400
+        && (!('priceCents' in data) || isOptionalPriceCents(data.priceCents))
+        && data.available is bool
+        && data.isAlcoholic is bool
+        && (!('accentColor' in data) || data.accentColor == null || (data.accentColor is string && data.accentColor.size() <= 32))
+        && (!('imageKey' in data) || data.imageKey == null || (data.imageKey is string && data.imageKey.size() <= 64))
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['orderNumber', 'customerName', 'items', 'totalItems', 'status', 'adultConfirmed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orderNumber', 'customerName', 'items', 'totalItems', 'totalCents', 'status', 'note', 'adultConfirmed', 'createdAt', 'updatedAt'])
+        && data.orderNumber is int && data.orderNumber >= 1 && data.orderNumber <= 999999
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 60
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 25
+        && data.items[0] is map
+        && data.items[0].keys().hasAll(['itemId', 'name', 'category', 'quantity', 'isAlcoholic'])
+        && data.items[0].quantity is int && data.items[0].quantity >= 1 && data.items[0].quantity <= 50
+        && data.totalItems is int && data.totalItems >= 1 && data.totalItems <= 200
+        && (!('totalCents' in data) || isOptionalPriceCents(data.totalCents))
+        && isValidStatus(data.status)
+        && (!('note' in data) || (data.note is string && data.note.size() <= 240))
+        && data.adultConfirmed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['lastOrderNumber', 'updatedAt'])
+        && data.keys().hasOnly(['lastOrderNumber', 'updatedAt'])
+        && data.lastOrderNumber is int
+        && data.lastOrderNumber >= 0
+        && data.lastOrderNumber <= 999999
+        && data.updatedAt == request.time;
+    }
+
+    function isValidEventSettings(data) {
+      return data.keys().hasAll(['eventTitle', 'eventSubtitle', 'eventDateLabel', 'ordersOpen', 'updatedAt'])
+        && data.keys().hasOnly(['eventTitle', 'eventSubtitle', 'eventDateLabel', 'ordersOpen', 'updatedAt', 'tableCount'])
+        && data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 80
+        && data.eventSubtitle is string && data.eventSubtitle.size() <= 180
+        && data.eventDateLabel is string && data.eventDateLabel.size() <= 60
+        && data.ordersOpen is bool
+        && (!('tableCount' in data) || (data.tableCount is int && data.tableCount >= 1 && data.tableCount <= 100))
+        && data.updatedAt == request.time;
+    }
+
+    // --- Healthcheck read-only for startup testConnection() ---
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // --- Menu Items (Public Read, Admin Write) ---
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(itemId) && isValidMenuItem(incoming(), itemId);
+      allow update: if isAdmin() && isValidId(itemId) && isValidMenuItem(incoming(), itemId)
+        && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    // --- Atomic Order Counter ---
+    match /counters/{counterId} {
+      allow get: if counterId == 'orders';
+      allow list: if false;
+      allow create: if counterId == 'orders'
+        && isValidCounter(incoming())
+        && (isAdmin() || incoming().lastOrderNumber == 1);
+      allow update: if counterId == 'orders'
+        && isValidCounter(incoming())
+        && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastOrderNumber', 'updatedAt'])
+            && incoming().lastOrderNumber == existing().lastOrderNumber + 1
+          )
+        );
+      allow delete: if false;
+    }
+
+    // --- Orders (Public Atomic Create, Admin Read/Update/Delete) ---
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'a_preparer'
+        && incoming().createdAt == request.time
+        && getAfter(/databases/$(database)/documents/counters/orders).data.lastOrderNumber == incoming().orderNumber;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // --- Event Settings (Public Read, Admin Write) ---
+    match /settings/{settingId} {
+      allow get: if settingId == 'event';
+      allow list: if false;
+      allow create, update: if settingId == 'event' && isAdmin() && isValidEventSettings(incoming());
+      allow delete: if false;
+    }
+
+    // --- Admin Registry ---
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+  }
+}

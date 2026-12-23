@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Boisson affichée sur la carte LE MONDE GIVRÉ, avec nom, description, prix et disponibilité gérés depuis /admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identifiant unique de la boisson.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nom affiché de la boisson.",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["creations", "alcools", "fraiches", "jus", "chaudes"],
+          "description": "Catégorie de la carte."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description élégante ou notes de dégustation.",
+          "maxLength": 400
+        },
+        "priceCents": {
+          "type": "number",
+          "description": "Prix en centimes d'euro (null si non défini)."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Indique si la boisson est actuellement disponible à la commande."
+        },
+        "isAlcoholic": {
+          "type": "boolean",
+          "description": "Indique si la boisson contient de l'alcool (réservée aux adultes 18+)."
+        },
+        "accentColor": {
+          "type": "string",
+          "description": "Couleur d'accent optionnelle.",
+          "maxLength": 32
+        },
+        "imageKey": {
+          "type": "string",
+          "description": "Clé visuelle optionnelle.",
+          "maxLength": 64
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Ordre d'affichage dans sa catégorie."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de dernière modification."
+        }
+      },
+      "required": ["id", "name", "category", "description", "available", "isAlcoholic", "sortOrder", "updatedAt"]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Ligne de boisson dans une commande client.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["creations", "alcools", "fraiches", "jus", "chaudes"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "priceCents": {
+          "type": "number"
+        },
+        "isAlcoholic": {
+          "type": "boolean"
+        }
+      },
+      "required": ["itemId", "name", "category", "quantity", "isAlcoholic"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Commande client passée avec son prénom via QR code.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "number",
+          "description": "Numéro de commande séquentiel unique attribué atomiquement via transaction."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Prénom du client pour le service.",
+          "maxLength": 60
+        },
+        "items": {
+          "type": "array",
+          "description": "Liste bornée des boissons commandées (1 à 25 lignes)."
+        },
+        "totalItems": {
+          "type": "number",
+          "description": "Nombre total de boissons dans la commande."
+        },
+        "totalCents": {
+          "type": "number",
+          "description": "Total estimé en centimes (null si au moins un article n'a pas encore de prix défini)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["a_preparer", "en_preparation", "prete", "servie"],
+          "description": "Statut actuel de préparation de la commande."
+        },
+        "note": {
+          "type": "string",
+          "description": "Instruction facultative du client.",
+          "maxLength": 240
+        },
+        "adultConfirmed": {
+          "type": "boolean",
+          "description": "Confirmation de majorité (18+) lorsqu'une boisson alcoolisée est présente."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de réception de la commande."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de la dernière mise à jour du statut."
+        }
+      },
+      "required": ["orderNumber", "customerName", "items", "totalItems", "status", "adultConfirmed", "createdAt", "updatedAt"]
+    },
+    "OrderCounter": {
+      "title": "OrderCounter",
+      "description": "Compteur atomique garantissant des numéros de commande sans doublons.",
+      "type": "object",
+      "properties": {
+        "lastOrderNumber": {
+          "type": "number",
+          "description": "Dernier numéro de commande attribué."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["lastOrderNumber", "updatedAt"]
+    },
+    "EventSettings": {
+      "title": "EventSettings",
+      "description": "Paramètres généraux de l'événement LE MONDE GIVRÉ.",
+      "type": "object",
+      "properties": {
+        "eventTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "eventSubtitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "eventDateLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "ordersOpen": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["eventTitle", "eventSubtitle", "eventDateLabel", "ordersOpen", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Compte administrateur autorisé supplémentaire.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "MenuItem" },
+      "description": "Carte des boissons consultable publiquement et administrée par l'administrateur."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "Order" },
+      "description": "Commandes créées par les clients avec leur prénom (numéro atomique) et traitées exclusivement par l'administrateur."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "OrderCounter" },
+      "description": "Compteur transactionnel /counters/orders pour une numérotation unique sans doublons."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "EventSettings" },
+      "description": "Configuration publique en lecture (/settings/event), modifiable uniquement par l'administrateur."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "AdminUser" },
+      "description": "Liste des administrateurs autorisés."
+    }
+  }
+}

@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-midnight: #050a14;
+  --color-abyss: #081224;
+  --color-palace: #0d1a31;
+  --color-frost-line: rgba(210, 236, 255, 0.11);
+  --color-frost-strong: rgba(220, 240, 255, 0.24);
+  --color-ice: #f5f9fd;
+  --color-glacier: #c7e8ff;
+  --color-mist: #a6bfd8;
+  --color-silver: #758fa8;
+}
+
+@layer base {
+  html {
+    background-color: #050a14;
+    color: #f5f9fd;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 85% 55% at 50% -15%, rgba(132, 194, 242, 0.14), transparent 64%),
+      radial-gradient(ellipse 55% 40% at 88% 30%, rgba(199, 232, 255, 0.055), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 8% 72%, rgba(92, 152, 214, 0.05), transparent 62%);
+    background-attachment: fixed;
+    min-height: 100dvh;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #c7e8ff;
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* Subtle crystalline snowfall (compositor-only) */
+@keyframes crystal-drift {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--flake-opacity, 0.3);
+  }
+  88% {
+    opacity: var(--flake-opacity, 0.3);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 18px), 108vh, 0) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+.crystal-flake {
+  position: absolute;
+  top: -5vh;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(245, 249, 253, 0.92) 0%, rgba(199, 232, 255, 0.32) 60%, transparent 100%);
+  will-change: transform, opacity;
+  animation: crystal-drift var(--flake-duration, 22s) linear var(--flake-delay, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crystal-flake {
+    display: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Apple-clean frosted glass surface with subtle top specular rim */
+.frost-panel {
+  background: linear-gradient(180deg, rgba(16, 30, 54, 0.72) 0%, rgba(8, 17, 34, 0.84) 100%);
+  border: 1px solid rgba(210, 236, 255, 0.12);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* Cursor-reactive ice refraction card surface */
+.frost-interactive {
+  position: relative;
+  overflow: hidden;
+}
+
+.frost-interactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(199, 232, 255, 0.12),
+    transparent 65%
+  );
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .frost-interactive:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Subtle horizontal specular divider */
+.ice-hairline {
+  background: linear-gradient(90deg, transparent 0%, rgba(210, 236, 255, 0.28) 50%, transparent 100%);
+  height: 1px;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean print layout exclusively for the global QR Code poster */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #050a14 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .qr-print-sheet {
+    background: #ffffff !important;
+    color: #050a14 !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    max-width: 480px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

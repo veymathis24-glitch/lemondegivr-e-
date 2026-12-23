@@ -1,0 +1,6 @@
+{
+  "name": "LE MONDE GIVRÉ",
+  "description": "Site officiel de commande de boissons par QR code et gestion des commandes pour la soirée de Noël LE MONDE GIVRÉ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
